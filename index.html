@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบบันทึกงานซ่อม EV</title>
+<style>
+  :root{
+    --bg:#eef2f5; --card:#ffffff; --ink:#0f172a; --mut:#64748b; --line:#e2e8f0;
+    --pri:#0d9488; --pri-d:#0f766e; --pri-l:#ccfbf1;
+    --warn:#f59e0b; --crit:#e11d48; --ok:#16a34a; --vital:#0d9488; --rest:#94a3b8;
+    --sh:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Noto Sans Thai',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    font-size:16px;line-height:1.5}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:84px;position:relative}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--pri),#0ea5a0);
+    color:#fff;padding:14px 16px calc(14px);box-shadow:var(--sh)}
+  header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.2px}
+  header p{margin:2px 0 0;font-size:12.5px;opacity:.92}
+  main{padding:14px 14px 0}
+  .screen{display:none} .screen.on{display:block;animation:f .25s ease}
+  @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin:0 0 14px;box-shadow:var(--sh)}
+  .sec-h{display:flex;align-items:center;gap:9px;margin:0 0 10px}
+  .sec-h .n{width:26px;height:26px;border-radius:9px;background:var(--pri-l);color:var(--pri-d);
+    display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+  .sec-h h2{margin:0;font-size:15.5px;font-weight:800}
+  label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 6px}
+  label:first-child{margin-top:0}
+  .req:after{content:" *";color:var(--crit)}
+  input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;
+    border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l)}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    padding:10px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;
+    min-height:42px;display:inline-flex;align-items:center;transition:.12s}
+  .chip:active{transform:scale(.96)}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 2px 8px rgba(13,148,136,.35)}
+  .chip.crit.on{background:var(--crit);border-color:var(--crit)}
+  .chip.warn.on{background:var(--warn);border-color:var(--warn)}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px}
+  .hidden{display:none}
+  .calc{background:var(--pri-l);color:var(--pri-d);border-radius:12px;padding:12px 13px;
+    font-weight:800;text-align:center}
+  .techrow{display:flex;gap:8px;margin-bottom:8px}
+  .techrow input{flex:1}
+  .mini{border:1.5px solid var(--line);background:#fff;border-radius:12px;width:46px;flex:none;
+    font-size:20px;font-weight:700;color:var(--mut);cursor:pointer}
+  .add{border:1.5px dashed var(--pri);background:var(--pri-l);color:var(--pri-d);border-radius:12px;
+    padding:11px;width:100%;font-weight:700;cursor:pointer}
+  .photos{display:flex;gap:8px;flex-wrap:wrap}
+  .ph{width:72px;height:72px;border-radius:12px;border:1.5px dashed var(--line);background:#f8fafc;
+    display:grid;place-items:center;color:var(--mut);font-size:12px;overflow:hidden;position:relative;cursor:pointer}
+  .ph img{width:100%;height:100%;object-fit:cover}
+  .savebar{position:fixed;left:0;right:0;bottom:64px;z-index:15;pointer-events:none}
+  .savebar .in{max-width:520px;margin:0 auto;padding:0 14px}
+  .btn{pointer-events:auto;width:100%;background:var(--pri);color:#fff;border:none;border-radius:14px;
+    padding:15px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(13,148,136,.4)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:#fff;color:var(--mut);border:1.5px solid var(--line);box-shadow:none}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line)}
+  nav .in{max-width:520px;margin:0 auto;display:flex}
+  nav button{flex:1;background:none;border:none;padding:9px 0 10px;color:var(--mut);font-weight:700;
+    font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:21px}
+  nav button.on{color:var(--pri)}
+  /* dashboard */
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:var(--sh)}
+  .kpi .v{font-size:23px;font-weight:800}
+  .kpi .l{font-size:12px;color:var(--mut);font-weight:600}
+  .kpi.crit .v{color:var(--crit)} .kpi.ok .v{color:var(--ok)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .seg .chip{padding:8px 12px;min-height:38px;font-size:13px}
+  .pareto-wrap{overflow:hidden}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .insight{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;
+    padding:10px 12px;font-size:13px;font-weight:600;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--mut);font-size:11.5px;font-weight:700;position:sticky;top:0;background:#fff}
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+  .p-ok{background:#dcfce7;color:#166534}.p-no{background:#fee2e2;color:#991b1b}.p-w{background:#fef3c7;color:#92400e}
+  .pr{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px}
+  .pr-1{background:#e2e8f0;color:#475569}.pr-2{background:#fef3c7;color:#b45309}.pr-3{background:#ffe4e6;color:#be123c}
+  .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);z-index:40;
+    background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:14px;
+    opacity:0;transition:.3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .demo-note{font-size:11.5px;color:var(--mut);text-align:center;padding:4px 0 16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🔧 ระบบบันทึกงานซ่อม EV</h1>
+    <p>กรอกฟอร์ม → บันทึก → ดูสรุป &amp; Pareto 80/20 (เชื่อมฐานข้อมูลกลางแล้ว)</p>
+  </header>
+
+  <main>
+    <!-- ======= FORM ======= -->
+    <section class="screen on" id="scForm">
+      <!-- ① งาน -->
+      <div class="card">
+        <div class="sec-h"><div class="n">1</div><h2>งาน</h2></div>
+        <div class="row">
+          <div><label class="req">เลขที่ WO</label><input id="wo" placeholder="WO-2612-001"></div>
+          <div><label>วันที่</label><input id="date" type="date"></div>
+        </div>
+        <label>ประเภทอุปกรณ์</label><div class="chips" id="cEquip"></div>
+        <div class="row">
+          <div><label>สถานี</label><select id="station"></select></div>
+          <div><label>หมายเลขตู้</label><input id="cab" placeholder="เช่น 03"></div>
+        </div>
+        <label>ยี่ห้อตู้</label><div class="chips" id="cBrand"></div>
+        <label>หัวชาร์จ</label><div class="chips" id="cGun"></div>
+      </div>
+
+      <!-- ② ปัญหา -->
+      <div class="card">
+        <div class="sec-h"><div class="n">2</div><h2>ปัญหา</h2></div>
+        <label class="req">ระบบหลัก</label><div class="chips" id="cSystem"></div>
+        <label>ระบบย่อย / ชิ้นส่วนที่เสีย</label><div class="chips" id="cSub"></div>
+        <div id="cardModelWrap" class="hidden">
+          <label>ชื่อรุ่นการ์ด (ตามตู้)</label><input id="cardModel" placeholder="เช่น SC-BD02030F173">
+        </div>
+        <label class="req">อาการ / โหมดการเสีย</label><div class="chips" id="cFail"></div>
+        <label>รหัส Error (ถ้ามี)</label><input id="err" placeholder="เช่น E-1307 / stop 131">
+        <label>รูปก่อนซ่อม</label>
+        <div class="photos"><div class="ph" id="phBefore">＋ รูป<input type="file" accept="image/*" capture="environment" hidden></div></div>
+        <label>สาเหตุราก (Root cause)</label><div class="chips" id="cRoot"></div>
+      </div>
+
+      <!-- ③ แก้ไข -->
+      <div class="card">
+        <div class="sec-h"><div class="n">3</div><h2>แก้ไข</h2></div>
+        <label>วิธีแก้ไข (ขั้นตอน)</label><textarea id="fix" placeholder="อธิบายขั้นตอนการแก้ไข…"></textarea>
+        <label>อะไหล่ที่เปลี่ยน</label><div class="chips" id="cPart"></div>
+        <div class="row">
+          <div><label>รุ่นอะไหล่จริง</label><input id="partModel" placeholder="เช่น SCU-30kW"></div>
+          <div><label>จำนวน (ชิ้น)</label><input id="qty" type="number" min="0" value="1"></div>
+        </div>
+        <label>ค่าอะไหล่ (บาท) — ไม่บังคับ</label><input id="cost" type="number" min="0" placeholder="0">
+        <label>รูปหลังซ่อม</label>
+        <div class="photos"><div class="ph" id="phAfter">＋ รูป<input type="file" accept="image/*" capture="environment" hidden></div></div>
+      </div>
+
+      <!-- ④ สรุป -->
+      <div class="card">
+        <div class="sec-h"><div class="n">4</div><h2>สรุป</h2></div>
+        <div class="row">
+          <div><label>เวลาเริ่ม</label><input id="start" type="time"></div>
+          <div><label>เวลาหยุด</label><input id="stop" type="time"></div>
+        </div>
+        <div class="calc" id="hoursCalc">เวลาที่ใช้ซ่อม: — ชม.</div>
+        <label style="margin-top:12px">ผลทดสอบหลังซ่อม</label><div class="chips" id="cResult"></div>
+        <div id="followWrap" class="hidden"><label>วันนัดติดตาม</label><input id="follow" type="date"></div>
+        <label>ช่างผู้ซ่อม</label>
+        <div id="techs"><div class="techrow"><input placeholder="ชื่อ / รหัสพนักงาน"><button class="mini" onclick="delTech(this)">✕</button></div></div>
+        <button class="add" onclick="addTech()">＋ เพิ่มช่าง</button>
+        <label style="margin-top:12px">สถานะรายงาน</label><div class="chips" id="cStatus"></div>
+      </div>
+      <div style="height:8px"></div>
+    </section>
+
+    <!-- ======= DASHBOARD ======= -->
+    <section class="screen" id="scDash">
+      <div class="seg" id="fEquip"></div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card">
+        <div class="sec-h"><div class="n">📊</div><h2>Pareto 80/20</h2></div>
+        <div style="font-size:12px;color:var(--mut);font-weight:700;margin-bottom:6px">ดูตาม</div>
+        <div class="seg" id="pDim"></div>
+        <div style="font-size:12px;color:var(--mut);font-weight:700;margin:4px 0 6px">หน่วย</div>
+        <div class="seg" id="pMeasure"></div>
+        <div class="pareto-wrap"><svg id="pareto" viewBox="0 0 360 270" style="width:100%;height:auto"></svg></div>
+        <div class="legend">
+          <span><i style="background:var(--vital)"></i>กลุ่มหลัก (80% แรก)</span>
+          <span><i style="background:var(--rest)"></i>ส่วนที่เหลือ</span>
+          <span><i style="background:var(--crit)"></i>เส้น 80%</span>
+        </div>
+        <div class="insight" id="insight"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><div class="n">📋</div><h2>รายการงานซ่อม</h2></div>
+        <div class="tscroll"><table id="tbl"></table></div>
+        <div style="height:10px"></div>
+        <button class="btn ghost" onclick="exportCSV()">⬇ Export (CSV / Excel)</button>
+      </div>
+      <div class="demo-note">● เชื่อม Supabase แล้ว • ข้อมูลบันทึกเข้าฐานกลางจริง • รูปถูกย่ออัตโนมัติก่อนอัป</div>
+    </section>
+  </main>
+
+  <div class="savebar" id="savebar">
+    <div class="in"><button class="btn" onclick="save()">💾 บันทึกเข้าระบบ</button></div>
+  </div>
+
+  <nav>
+    <div class="in">
+      <button id="nvForm" class="on" onclick="go('form')"><span class="ic">📝</span>บันทึกงาน</button>
+      <button id="nvDash" onclick="go('dash')"><span class="ic">📊</span>แดชบอร์ด</button>
+    </div>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const STATIONS_NORMAL=['IP1 ลานบน(EV)','IP1 ลานปูน(NGV)','PP5(WLE)','PP9(WLE)','FS(PP9)','MDF','IP2','IP5','LCB','JC','WC','WNK','PTC','JTR','NKL','CC','อื่นๆ'];
+const STATIONS_SWAP=['Auto swap','Gantry IP1','Gantry LCB'];
+function fillStations(eq){const sel=$('station');sel.innerHTML='';(eq==='สถานีสลับแบต'?STATIONS_SWAP:STATIONS_NORMAL).forEach(s=>{const o=document.createElement('option');o.textContent=s;sel.appendChild(o);});}
+const SUBSYS={
+  AC:['เมนเบรกเกอร์/MCB/RCBO','SPD กันเสิร์จ','AC busbar/สายเมน','PSU ไฟควบคุม','พัดลมระบายความร้อน','อื่นๆ (AC)'],
+  Controller:['การ์ดคุมหลัก','การ์ดคุมหัว/จ่ายไฟ','การ์ดคุมโมดูล/PLC','การ์ดสื่อสาร/IO','จอ HMI','สื่อสาร 4G/เครือข่าย','RFID','มิเตอร์/เซนเซอร์','ซอฟต์แวร์/เฟิร์มแวร์','อื่นๆ (Controller)'],
+  DC:['Power Module (AC→DC)','DC Magnetic/คอนแทกเตอร์ DC','DC Fuse','DC Busbar','หัวชาร์จ/ปืน+e-lock','สาย DC/คอนเน็กเตอร์','แบต/แท่นชาร์จ','อื่นๆ (DC)'],
+  'กลไก/ลำเลียง':['สลิง','มอเตอร์','รางกระดูกงู','เครน','รางเครน','เซนเซอร์/ลิมิตสวิตช์','ระบบสื่อสาร (ลำเลียง)','โครงสร้าง/กลไก','อื่นๆ (กลไก)'],
+};
+const FAILS=['ชาร์จไม่ออก (stop131)','ได้หัวเดียว','สื่อสารหลุด/ออฟไลน์','ความร้อนเกิน','ฉนวน/กราวด์ผิดปกติ','DC ออกต่ำ/ผิดปกติ','e-lock/กลไกค้าง','จอดับ/ค้าง','ไม่มีไฟเข้า/ทริป','เคลื่อนที่ติดขัด/ไม่ไป','ตำแหน่งเพี้ยน','มอเตอร์ไม่หมุน/ร้อน','สาย/รางกระดูกงูชำรุด','สลิงแตก/ขาด','สลิงยืดตัว','Error code','อื่นๆ'];
+const ROOTS=['ชิ้นส่วนเสื่อม/หมดอายุ','คอนเน็กเตอร์หลวม/สกปรก','ความร้อนสะสม','ฝุ่น/ความชื้น/สัตว์','ไฟเข้า/กริดผิดปกติ','ซอฟต์แวร์/เฟิร์มแวร์','ตั้งค่า/ติดตั้งผิด','ภายนอก/ใช้งานผิด','ระหว่างวิเคราะห์'];
+const PARTS=['Power Module','DC Contactor','การ์ดคุมหลัก','การ์ดคุมหัว','การ์ดคุมโมดูล','การ์ดสื่อสาร','ปืน/หัวชาร์จ','DC Fuse','พัดลม','PSU','จอ HMI','SPD','เบรกเกอร์','สลิง','มอเตอร์','รางกระดูกงู','เครน','เซนเซอร์/ลิมิตสวิตช์','อื่นๆ','ไม่เปลี่ยนอะไหล่'];
+
+const F={equip:'ตู้ชาร์จปกติ',brand:'SCU',gun:'ทั้งคู่',system:'',sub:'',fail:'',root:'',part:'',result:'ผ่าน',status:'ร่าง'};
+const photoFiles={before:null,after:null};
+
+// ---- Supabase backend ----
+const SB_URL='https://asuhmrhzeyoptqveiwpl.supabase.co';
+const SB_KEY='sb_publishable_sEE3Y0gKu8PiJg2yvhMEXg_I9GAUhxx';
+const SB_H={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY};
+const TABLE='repairs', BUCKET='repair-photos';
+async function sbLoad(){
+  const r=await fetch(SB_URL+'/rest/v1/'+TABLE+'?select=id,data&order=ts.desc',{headers:SB_H});
+  if(!r.ok) throw new Error('โหลด '+r.status);
+  RECS=(await r.json()).map(x=>Object.assign({id:x.id},x.data));
+}
+async function sbUpsert(id,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+TABLE+'?on_conflict=id',{method:'POST',
+    headers:{...SB_H,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
+    body:JSON.stringify([{id,data,ts:data.ts||Date.now()}])});
+  if(!r.ok) throw new Error('บันทึก '+r.status);
+}
+async function sbDelete(id){
+  const r=await fetch(SB_URL+'/rest/v1/'+TABLE+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H});
+  if(!r.ok) throw new Error('ลบ '+r.status);
+}
+function compress(file,max=1280,q=0.7){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(u);let w=img.width,h=img.height;if(Math.max(w,h)>max){const s=max/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    c.toBlob(b=>b?res(b):rej(new Error('compress')),'image/jpeg',q);};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('อ่านรูปไม่ได้'));};img.src=u;});}
+async function uploadPhoto(file){const blob=await compress(file);
+  const name=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+  const r=await fetch(SB_URL+'/storage/v1/object/'+BUCKET+'/'+name,{method:'POST',
+    headers:{...SB_H,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+  if(!r.ok) throw new Error('อัปรูป '+r.status);
+  return SB_URL+'/storage/v1/object/public/'+BUCKET+'/'+name;}
+
+let RECS = [];
+function R(o){return Object.assign({id:'d'+Math.random().toString(36).slice(2,8),ts:Date.now()},o);}
+function seed(){
+  const d=(n)=>'2026-12-'+String(n).padStart(2,'0');
+  const a=[];
+  const push=(sys,sub,fail,part,hrs,st,brand,res,equip,pr)=>a.push(R({wo:'WO',date:d(1+a.length),priority:pr||'ปกติ',equip:equip||'ตู้ชาร์จปกติ',station:st,brand:brand||'SCU',cab:String(1+(a.length%8)).padStart(2,'0'),gun:'ทั้งคู่',system:sys,sub,fail,root:'ชิ้นส่วนเสื่อม/หมดอายุ',part,qty:1,hours:hrs,result:res||'ผ่าน'}));
+  // Power Module (DC) — ตัวหลัก
+  push('DC','Power Module (AC→DC)','DC ออกต่ำ/ผิดปกติ','Power Module',3.5,'IP2','SCU','ผ่าน',null,'รถใช้งานไม่ได้');
+  push('DC','Power Module (AC→DC)','ชาร์จไม่ออก (stop131)','Power Module',2.8,'LCB','Eviration','ผ่าน',null,'ด่วน');
+  push('DC','Power Module (AC→DC)','ความร้อนเกิน','Power Module',4.0,'PTC','SCU','ผ่าน',null,'รถใช้งานไม่ได้');
+  push('DC','Power Module (AC→DC)','DC ออกต่ำ/ผิดปกติ','Power Module',2.5,'IP1 ลานบน(EV)','ThaiEV','รอติดตาม');
+  push('DC','Power Module (AC→DC)','ชาร์จไม่ออก (stop131)','Power Module',3.0,'JC','SCU','ผ่าน',null,'ด่วน');
+  // DC Magnetic
+  push('DC','DC Magnetic/คอนแทกเตอร์ DC','ชาร์จไม่ออก (stop131)','DC Contactor',2.2,'IP2','SCU','ผ่าน',null,'ด่วน');
+  push('DC','DC Magnetic/คอนแทกเตอร์ DC','ไม่มีไฟเข้า/ทริป','DC Contactor',1.8,'LCB','Enneagon','ผ่าน');
+  push('DC','DC Magnetic/คอนแทกเตอร์ DC','DC ออกต่ำ/ผิดปกติ','DC Contactor',2.0,'NKL','SCU','รอติดตาม');
+  // การ์ดคุมหัว (Controller)
+  push('Controller','การ์ดคุมหัว/จ่ายไฟ','ได้หัวเดียว','การ์ดคุมหัว',1.6,'Auto swap','SCU','ผ่าน','สถานีสลับแบต');
+  push('Controller','การ์ดคุมหัว/จ่ายไฟ','e-lock/กลไกค้าง','การ์ดคุมหัว',1.2,'Gantry LCB','ThaiEV','ผ่าน','สถานีสลับแบต');
+  // หัวชาร์จ/ปืน (DC)
+  push('DC','หัวชาร์จ/ปืน+e-lock','e-lock/กลไกค้าง','ปืน/หัวชาร์จ',1.0,'PTC','SCU','ผ่าน');
+  push('DC','หัวชาร์จ/ปืน+e-lock','ฉนวน/กราวด์ผิดปกติ','ปืน/หัวชาร์จ',1.3,'WNK','Eviration','ผ่าน');
+  // สื่อสาร
+  push('Controller','สื่อสาร 4G/เครือข่าย','สื่อสารหลุด/ออฟไลน์','การ์ดสื่อสาร',0.5,'JTR','SCU','ผ่าน');
+  // จอ HMI
+  push('Controller','จอ HMI','จอดับ/ค้าง','จอ HMI',0.6,'WC','ThaiEV','ผ่าน');
+  // พัดลม (AC)
+  push('AC','พัดลมระบายความร้อน','ความร้อนเกิน','พัดลม',0.5,'IP5','SCU','ผ่าน');
+  // SPD (AC)
+  push('AC','SPD กันเสิร์จ','ไม่มีไฟเข้า/ทริป','SPD',0.8,'CC','Enneagon','ผ่าน',null,'ด่วน');
+  // กลไก/ลำเลียง (สถานีสลับแบต)
+  push('กลไก/ลำเลียง','เครน','เคลื่อนที่ติดขัด/ไม่ไป','เครน',2.4,'Auto swap','SCU','ผ่าน','สถานีสลับแบต');
+  push('กลไก/ลำเลียง','มอเตอร์','มอเตอร์ไม่หมุน/ร้อน','มอเตอร์',1.9,'Gantry LCB','SCU','ผ่าน','สถานีสลับแบต');
+  push('กลไก/ลำเลียง','รางกระดูกงู','สาย/รางกระดูกงูชำรุด','รางกระดูกงู',1.4,'Auto swap','SCU','รอติดตาม','สถานีสลับแบต');
+  push('กลไก/ลำเลียง','สลิง','สลิงยืดตัว','สลิง',1.0,'Gantry IP1','SCU','ผ่าน','สถานีสลับแบต');
+  push('กลไก/ลำเลียง','สลิง','สลิงแตก/ขาด','สลิง',1.5,'Auto swap','SCU','ผ่าน','สถานีสลับแบต');
+  return a;
+}
+
+// ---- chip builder ----
+function chips(cid,opts,key,cls,cb){
+  const el=$(cid);el.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('div');b.className='chip'+(cls?' '+cls:'')+(F[key]===o?' on':'');
+    b.textContent=o;b.onclick=()=>{F[key]=o;[...el.children].forEach(c=>c.classList.remove('on'));b.classList.add('on');cb&&cb(o);};
+    el.appendChild(b);
+  });
+}
+function buildForm(){
+  $('date').value=new Date().toISOString().slice(0,10);
+  fillStations(F.equip);
+  chips('cEquip',['ตู้ชาร์จปกติ','สถานีสลับแบต'],'equip',null,v=>{fillStations(v);chips('cSystem',sysOpts(v),'system',null,onSystem);F.system='';F.sub='';$('cSub').innerHTML='';$('cardModelWrap').classList.add('hidden');});
+  chips('cBrand',['SCU','Eviration','ThaiEV','Enneagon','อื่นๆ'],'brand');
+  chips('cGun',['G1','G2','ทั้งคู่','-'],'gun');
+  chips('cSystem',sysOpts(F.equip),'system',null,onSystem);
+  chips('cFail',FAILS,'fail');
+  chips('cRoot',ROOTS,'root');
+  chips('cPart',PARTS,'part');
+  chips('cResult',['ผ่าน','ไม่ผ่าน','รอติดตาม'],'result',null,v=>{$('followWrap').classList.toggle('hidden',v!=='รอติดตาม');});
+  chips('cStatus',['ร่าง','อนุมัติ'],'status');
+  $('start').oninput=calcHours;$('stop').oninput=calcHours;
+  [['phBefore','before'],['phAfter','after']].forEach(([pid,k])=>{const p=$(pid);const inp=p.querySelector('input');
+    p.onclick=()=>inp.click();
+    inp.onchange=()=>{const f=inp.files[0];if(!f)return;photoFiles[k]=f;const r=new FileReader();
+      r.onload=e=>{p.innerHTML='';const im=document.createElement('img');im.src=e.target.result;p.appendChild(im);p.appendChild(inp);};
+      r.readAsDataURL(f);};});
+}
+function sysOpts(eq){return eq==='สถานีสลับแบต'?['AC','Controller','DC','กลไก/ลำเลียง']:['AC','Controller','DC'];}
+function onSystem(v){chips('cSub',SUBSYS[v],'sub',null,onSub);F.sub='';}
+function onSub(v){ $('cardModelWrap').classList.toggle('hidden', !v.startsWith('การ์ด')); }
+function calcHours(){
+  const s=$('start').value,e=$('stop').value;if(!s||!e){$('hoursCalc').textContent='เวลาที่ใช้ซ่อม: — ชม.';return 0;}
+  let [h1,m1]=s.split(':').map(Number),[h2,m2]=e.split(':').map(Number);
+  let mins=(h2*60+m2)-(h1*60+m1);if(mins<0)mins+=1440;
+  const hrs=(mins/60);$('hoursCalc').textContent='เวลาที่ใช้ซ่อม: '+hrs.toFixed(2)+' ชม.';return hrs;
+}
+function addTech(){const d=document.createElement('div');d.className='techrow';
+  d.innerHTML='<input placeholder="ชื่อ / รหัสพนักงาน"><button class="mini" onclick="delTech(this)">✕</button>';$('techs').appendChild(d);}
+function delTech(b){const r=b.closest('.techrow');if($('techs').children.length>1)r.remove();else r.querySelector('input').value='';}
+
+function resetForm(){
+  ['wo','cab','err','cardModel','fix','partModel','cost','follow','start','stop'].forEach(i=>$(i).value='');
+  $('qty').value=1; $('hoursCalc').textContent='เวลาที่ใช้ซ่อม: — ชม.';
+  photoFiles.before=photoFiles.after=null;
+  $('phBefore').innerHTML='＋ รูป<input type="file" accept="image/*" capture="environment" hidden>';
+  $('phAfter').innerHTML='＋ รูป<input type="file" accept="image/*" capture="environment" hidden>';
+  $('followWrap').classList.add('hidden');$('cardModelWrap').classList.add('hidden');
+  Object.assign(F,{equip:'ตู้ชาร์จปกติ',brand:'SCU',gun:'ทั้งคู่',system:'',sub:'',fail:'',root:'',part:'',result:'ผ่าน',status:'ร่าง'});
+  $('techs').innerHTML='<div class="techrow"><input placeholder="ชื่อ / รหัสพนักงาน"><button class="mini" onclick="delTech(this)">✕</button></div>';
+  buildForm();
+}
+async function save(){
+  if(!$('wo').value.trim()||!F.fail){toast('กรอก WO และ อาการ ก่อนนะครับ');return;}
+  toast('กำลังบันทึก…');
+  try{
+    let pb='',pa='';
+    if(photoFiles.before) pb=await uploadPhoto(photoFiles.before);
+    if(photoFiles.after) pa=await uploadPhoto(photoFiles.after);
+    const techs=[...$('techs').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
+    const id='r'+Date.now()+Math.random().toString(36).slice(2,6);
+    const data={wo:$('wo').value.trim(),date:$('date').value,equip:F.equip,station:$('station').value,
+      brand:F.brand,cab:$('cab').value,gun:F.gun,system:F.system,sub:F.sub,fail:F.fail,err:$('err').value,
+      cardModel:$('cardModel').value,root:F.root,fix:$('fix').value,part:F.part,partModel:$('partModel').value,
+      qty:+$('qty').value||0,cost:+$('cost').value||0,hours:calcHours(),result:F.result,follow:$('follow').value,
+      techs,status:F.status,photoBefore:pb,photoAfter:pa,ts:Date.now()};
+    await sbUpsert(id,data);
+    RECS.unshift(Object.assign({id},data));
+    resetForm();toast('บันทึกเข้าระบบแล้ว ✓');renderDash();go('dash');
+  }catch(e){toast('บันทึกไม่สำเร็จ: '+e.message);}
+}
+
+// ---- dashboard ----
+let pDim='ระบบย่อย', pMeasure='ชั่วโมงเสีย', fEquip='ทั้งหมด';
+const DIMS={'ระบบหลัก':'system','ระบบย่อย':'sub','อาการ':'fail','สถานี':'station','ตู้ (ยี่ห้อ)':'brand','อะไหล่':'part'};
+function filtered(){return RECS.filter(r=>fEquip==='ทั้งหมด'||r.equip===fEquip);}
+function renderDash(){
+  // equip filter
+  seg('fEquip',['ทั้งหมด','ตู้ชาร์จปกติ','สถานีสลับแบต'],fEquip,v=>{fEquip=v;renderDash();});
+  seg('pDim',Object.keys(DIMS),pDim,v=>{pDim=v;renderDash();});
+  seg('pMeasure',['ชั่วโมงเสีย','จำนวนครั้ง'],pMeasure,v=>{pMeasure=v;renderDash();});
+  const rs=filtered();
+  const n=rs.length;
+  const hrs=rs.map(r=>+r.hours||0);
+  const mttr=n?hrs.reduce((a,b)=>a+b,0)/n:0;
+  const pass=rs.filter(r=>r.result==='ผ่าน').length;
+  const wait=rs.filter(r=>r.result==='รอติดตาม').length;
+  $('kpis').innerHTML=
+    kpi(n,'งานซ่อม (ครั้ง)','')+
+    kpi(mttr.toFixed(2),'MTTR เฉลี่ย (ชม.)','')+
+    kpi(n?Math.round(pass/n*100)+'%':'—','ซ่อมผ่าน','ok')+
+    kpi(wait,'ค้างติดตาม',wait? 'crit':'');
+  drawPareto(rs);
+  renderTable(rs);
+}
+function kpi(v,l,c){return '<div class="kpi '+(c||'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>';}
+function seg(cid,opts,cur,cb){const el=$(cid);el.innerHTML='';opts.forEach(o=>{const b=document.createElement('div');
+  b.className='chip'+(cur===o?' on':'');b.textContent=o;b.onclick=()=>cb(o);el.appendChild(b);});}
+
+function paretoData(rs){
+  const key=DIMS[pDim];const m={};
+  rs.forEach(r=>{const k=r[key]||'ไม่ระบุ';m[k]=(m[k]||0)+(pMeasure==='ชั่วโมงเสีย'?(+r.hours||0):1);});
+  let arr=Object.entries(m).map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value);
+  if(arr.length>7){const top=arr.slice(0,7);const rest=arr.slice(7).reduce((s,x)=>s+x.value,0);
+    if(rest>0)top.push({label:'อื่นๆ',value:rest});arr=top;}
+  const total=arr.reduce((s,x)=>s+x.value,0)||1;let cum=0;
+  arr.forEach(x=>{cum+=x.value;x.cumPct=cum/total*100;x.pct=x.value/total*100;});
+  return {arr,total};
+}
+function drawPareto(rs){
+  const {arr,total}=paretoData(rs);
+  if(!arr.length){$('pareto').innerHTML='<text x="180" y="130" text-anchor="middle" fill="#94a3b8" font-size="12">ยังไม่มีข้อมูล</text>';$('insight').textContent='ยังไม่มีข้อมูล — เริ่มบันทึกงานซ่อมได้เลย';return;}
+  const W=360,H=270,mL=30,mR=34,mT=14,mB=70;
+  const pw=W-mL-mR, ph=H-mT-mB, base=mT+ph;
+  const maxV=Math.max(...arr.map(a=>a.value),1);
+  const bw=pw/arr.length;
+  const yV=v=>base-(v/maxV)*ph;
+  const yP=p=>base-(p/100)*ph;
+  let vitalCut=arr.findIndex(a=>a.cumPct>=80); if(vitalCut<0)vitalCut=arr.length-1;
+  let s='';
+  // gridlines + right % axis
+  [0,25,50,75,100].forEach(p=>{const y=yP(p);
+    s+='<line x1="'+mL+'" y1="'+y+'" x2="'+(W-mR)+'" y2="'+y+'" stroke="#eef2f5"/>';
+    s+='<text x="'+(W-mR+4)+'" y="'+(y+4)+'" font-size="9" fill="#94a3b8">'+p+'%</text>';});
+  // 80% line
+  const y80=yP(80);
+  s+='<line x1="'+mL+'" y1="'+y80+'" x2="'+(W-mR)+'" y2="'+y80+'" stroke="#e11d48" stroke-width="1.3" stroke-dasharray="5 4"/>';
+  // bars
+  arr.forEach((a,i)=>{const x=mL+i*bw+4,w=bw-8,y=yV(a.value),h=base-y;
+    const col=i<=vitalCut?'#0d9488':'#94a3b8';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="'+col+'"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y-4)+'" font-size="9" font-weight="700" fill="#334155" text-anchor="middle">'+fmt(a.value)+'</text>';
+    // x label
+    const lbl=a.label.length>9?a.label.slice(0,8)+'…':a.label;
+    s+='<text x="'+(x+w/2)+'" y="'+(base+12)+'" font-size="8.5" fill="#64748b" text-anchor="end" transform="rotate(-35 '+(x+w/2)+' '+(base+12)+')">'+esc(lbl)+'</text>';
+  });
+  // cumulative line
+  let pts=arr.map((a,i)=>(mL+i*bw+bw/2)+','+yP(a.cumPct)).join(' ');
+  s+='<polyline points="'+pts+'" fill="none" stroke="#0f172a" stroke-width="2"/>';
+  arr.forEach((a,i)=>{const cx=mL+i*bw+bw/2,cy=yP(a.cumPct);
+    s+='<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#0f172a"/>';});
+  $('pareto').innerHTML=s;
+  // insight
+  const vital=arr.slice(0,vitalCut+1);
+  const names=vital.map(v=>v.label).join(', ');
+  const unit=pMeasure==='ชั่วโมงเสีย'?'เวลาเสีย':'จำนวนงาน';
+  $('insight').innerHTML='💡 <b>'+vital.length+'</b> จาก '+arr.length+' รายการ ('+names+') รวมกันคิดเป็น ~80% ของ'+unit+'ทั้งหมด → โฟกัสแก้กลุ่มนี้ก่อน';
+}
+function fmt(v){return Number.isInteger(v)?v:v.toFixed(1);}
+function renderTable(rs){
+  let h='<tr><th>WO</th><th>วันที่</th><th>สถานี</th><th>ระบบ</th><th>ชิ้นส่วน</th><th>อาการ</th><th>ชม.</th><th>ผล</th></tr>';
+  rs.slice(0,20).forEach(r=>{
+    const p=r.result==='ผ่าน'?'p-ok':r.result==='ไม่ผ่าน'?'p-no':'p-w';
+    h+='<tr><td>'+esc(r.wo||'-')+'</td><td>'+(r.date||'').slice(5)+'</td><td>'+esc(r.station||'-')+'</td>'+
+       '<td>'+esc(r.system||'-')+'</td><td>'+esc(r.sub||'-')+'</td><td>'+esc(r.fail||'-')+'</td>'+
+       '<td>'+(+r.hours||0).toFixed(1)+'</td><td><span class="pill '+p+'">'+esc(r.result||'-')+'</span></td></tr>';
+  });
+  $('tbl').innerHTML=h;
+}
+function exportCSV(){
+  const cols=['wo','date','equip','station','brand','cab','gun','system','sub','fail','err','root','part','qty','cost','hours','result','status'];
+  const head=['WO','วันที่','ประเภท','สถานี','ยี่ห้อ','เลขตู้','หัว','ระบบ','ชิ้นส่วน','อาการ','Error','สาเหตุ','อะไหล่','จำนวน','ค่าอะไหล่','ชม.','ผล','สถานะ'];
+  let csv='\ufeff'+head.join(',')+'\n';
+  filtered().forEach(r=>{csv+=cols.map(c=>'"'+String(r[c]??'').replace(/"/g,'""')+'"').join(',')+'\n';});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='EV_Repairs.csv';a.click();toast('ดาวน์โหลดไฟล์แล้ว (เปิดใน Excel ได้)');
+}
+
+function go(s){
+  $('scForm').classList.toggle('on',s==='form');$('scDash').classList.toggle('on',s==='dash');
+  $('nvForm').classList.toggle('on',s==='form');$('nvDash').classList.toggle('on',s==='dash');
+  $('savebar').style.display=s==='form'?'block':'none';
+  window.scrollTo(0,0);
+}
+let tmr;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('show'),2200);}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+async function init(){
+  buildForm();go('form');renderDash();
+  try{ await sbLoad(); }catch(e){ toast('โหลดข้อมูลไม่สำเร็จ: '+e.message); }
+  renderDash();
+  setInterval(()=>{ sbLoad().then(()=>{ if($('scDash').classList.contains('on')) renderDash(); }).catch(()=>{}); },15000);
+}
+init();
+</script>
+</body>
+</html>
