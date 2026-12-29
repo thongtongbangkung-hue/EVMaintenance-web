@@ -55,10 +55,15 @@
     font-size:20px;font-weight:700;color:var(--mut);cursor:pointer}
   .add{border:1.5px dashed var(--pri);background:var(--pri-l);color:var(--pri-d);border-radius:12px;
     padding:11px;width:100%;font-weight:700;cursor:pointer}
-  .photos{display:flex;gap:8px;flex-wrap:wrap}
-  .ph{width:72px;height:72px;border-radius:12px;border:1.5px dashed var(--line);background:#f8fafc;
-    display:grid;place-items:center;color:var(--mut);font-size:12px;overflow:hidden;position:relative;cursor:pointer}
-  .ph img{width:100%;height:100%;object-fit:cover}
+  .photos{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+  .ph{width:72px;height:72px;border-radius:12px;border:1.5px solid var(--line);background:#f8fafc center/cover no-repeat;
+    position:relative}
+  .phx{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--crit);
+    color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .phbtns{display:flex;gap:8px;margin-top:8px}
+  .phbtn{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px;font-weight:700;
+    font-size:13px;cursor:pointer;color:var(--ink);min-height:44px}
+  .phbtn:active{transform:scale(.97)}
   .savebar{position:fixed;left:0;right:0;bottom:64px;z-index:15;pointer-events:none}
   .savebar .in{max-width:520px;margin:0 auto;padding:0 14px}
   .btn{pointer-events:auto;width:100%;background:var(--pri);color:#fff;border:none;border-radius:14px;
@@ -137,8 +142,14 @@
         </div>
         <label class="req">อาการ / โหมดการเสีย</label><div class="chips" id="cFail"></div>
         <label>รหัส Error (ถ้ามี)</label><input id="err" placeholder="เช่น E-1307 / stop 131">
-        <label>รูปก่อนซ่อม</label>
-        <div class="photos"><div class="ph" id="phBefore">＋ รูป<input type="file" accept="image/*" capture="environment" hidden></div></div>
+        <label>รูปก่อนซ่อม (ใส่ได้หลายรูป)</label>
+        <div class="photos" id="phBefore"></div>
+        <div class="phbtns">
+          <button type="button" class="phbtn" onclick="pickPhoto('before','cam')">📷 ถ่ายรูป</button>
+          <button type="button" class="phbtn" onclick="pickPhoto('before','alb')">🖼️ เลือกจากอัลบั้ม</button>
+        </div>
+        <input type="file" accept="image/*" capture="environment" hidden id="camBefore">
+        <input type="file" accept="image/*" multiple hidden id="albBefore">
         <label>สาเหตุราก (Root cause)</label><div class="chips" id="cRoot"></div>
         <label>หมายเหตุเพิ่มเติม</label><textarea id="note" placeholder="ใส่รายละเอียดเพิ่มได้ เช่น อะไรเสีย อาการที่สังเกต จุดที่ต้องระวัง/ติดตาม…"></textarea>
       </div>
@@ -153,8 +164,14 @@
           <div><label>จำนวน (ชิ้น)</label><input id="qty" type="number" min="0" value="1"></div>
         </div>
         <label>ค่าอะไหล่ (บาท) — ไม่บังคับ</label><input id="cost" type="number" min="0" placeholder="0">
-        <label>รูปหลังซ่อม</label>
-        <div class="photos"><div class="ph" id="phAfter">＋ รูป<input type="file" accept="image/*" capture="environment" hidden></div></div>
+        <label>รูปหลังซ่อม (ใส่ได้หลายรูป)</label>
+        <div class="photos" id="phAfter"></div>
+        <div class="phbtns">
+          <button type="button" class="phbtn" onclick="pickPhoto('after','cam')">📷 ถ่ายรูป</button>
+          <button type="button" class="phbtn" onclick="pickPhoto('after','alb')">🖼️ เลือกจากอัลบั้ม</button>
+        </div>
+        <input type="file" accept="image/*" capture="environment" hidden id="camAfter">
+        <input type="file" accept="image/*" multiple hidden id="albAfter">
       </div>
 
       <!-- ④ สรุป -->
@@ -249,7 +266,18 @@ const PARTS=['Power Module','DC Contactor','การ์ดคุมหลัก
 
 const F={jobType:'ซ่อมเสีย',pmItem:'',equip:'ตู้ชาร์จปกติ',brand:'SCU',gun:'ทั้งคู่',system:'',sub:'',fail:'',root:'',part:'',result:'ผ่าน',status:'ร่าง'};
 const SWAP_STATIONS=['Auto swap','Gantry IP1','Gantry LCB'];
-const photoFiles={before:null,after:null};
+const photoFiles={before:[],after:[]};
+function pickPhoto(k,mode){ $((mode==='cam'?'cam':'alb')+k[0].toUpperCase()+k.slice(1)).click(); }
+function renderThumbs(k){
+  const box=$(k==='before'?'phBefore':'phAfter'); box.innerHTML='';
+  photoFiles[k].forEach((f,i)=>{
+    const d=document.createElement('div'); d.className='ph';
+    const r=new FileReader(); r.onload=e=>{ d.style.backgroundImage='url('+e.target.result+')'; }; r.readAsDataURL(f);
+    const x=document.createElement('span'); x.className='phx'; x.textContent='✕';
+    x.onclick=()=>{ photoFiles[k].splice(i,1); renderThumbs(k); };
+    d.appendChild(x); box.appendChild(d);
+  });
+}
 
 // ---- Supabase backend ----
 const SB_URL='https://asuhmrhzeyoptqveiwpl.supabase.co';
@@ -353,11 +381,10 @@ function buildForm(){
   chips('cResult',['ผ่าน','ไม่ผ่าน','รอติดตาม'],'result',null,v=>{$('followWrap').classList.toggle('hidden',v!=='รอติดตาม');});
   chips('cStatus',['ร่าง','อนุมัติ'],'status');
   $('start').oninput=calcHours;$('stop').oninput=calcHours;
-  [['phBefore','before'],['phAfter','after']].forEach(([pid,k])=>{const p=$(pid);const inp=p.querySelector('input');
-    p.onclick=()=>inp.click();
-    inp.onchange=()=>{const f=inp.files[0];if(!f)return;photoFiles[k]=f;const r=new FileReader();
-      r.onload=e=>{p.innerHTML='';const im=document.createElement('img');im.src=e.target.result;p.appendChild(im);p.appendChild(inp);};
-      r.readAsDataURL(f);};});
+  ['before','after'].forEach(k=>{ const C=k[0].toUpperCase()+k.slice(1);
+    ['cam','alb'].forEach(m=>{ const inp=$(m+C); inp.onchange=()=>{ [...inp.files].forEach(f=>photoFiles[k].push(f)); inp.value=''; renderThumbs(k); }; });
+    renderThumbs(k);
+  });
 }
 function sysOpts(eq){return eq==='สถานีสลับแบต'?['AC','Controller','DC','กลไก/ลำเลียง']:['AC','Controller','DC'];}
 function onSystem(v){chips('cSub',SUBSYS[v],'sub',null,onSub);F.sub='';}
@@ -375,9 +402,7 @@ function delTech(b){const r=b.closest('.techrow');if($('techs').children.length>
 function resetForm(){
   ['wo','cab','err','cardModel','fix','partModel','cost','follow','start','stop','note'].forEach(i=>$(i).value='');
   $('qty').value=1; $('hoursCalc').textContent='เวลาที่ใช้ซ่อม: — ชม.';
-  photoFiles.before=photoFiles.after=null;
-  $('phBefore').innerHTML='＋ รูป<input type="file" accept="image/*" capture="environment" hidden>';
-  $('phAfter').innerHTML='＋ รูป<input type="file" accept="image/*" capture="environment" hidden>';
+  photoFiles.before=[];photoFiles.after=[];renderThumbs('before');renderThumbs('after');
   $('followWrap').classList.add('hidden');$('cardModelWrap').classList.add('hidden');
   Object.assign(F,{jobType:'ซ่อมเสีย',pmItem:'',equip:'ตู้ชาร์จปกติ',brand:'SCU',gun:'ทั้งคู่',system:'',sub:'',fail:'',root:'',part:'',result:'ผ่าน',status:'ร่าง'});
   $('pmItemWrap').classList.add('hidden');
@@ -391,9 +416,9 @@ async function save(){
   if(!isPM && !F.fail){toast('เลือกอาการ ก่อนนะครับ');return;}
   toast('กำลังบันทึก…');
   try{
-    let pb='',pa='';
-    if(photoFiles.before) pb=await uploadPhoto(photoFiles.before);
-    if(photoFiles.after) pa=await uploadPhoto(photoFiles.after);
+    const pb=[],pa=[];
+    for(const f of photoFiles.before) pb.push(await uploadPhoto(f));
+    for(const f of photoFiles.after) pa.push(await uploadPhoto(f));
     const techs=[...$('techs').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
     const id='r'+Date.now()+Math.random().toString(36).slice(2,6);
     const data={wo:$('wo').value.trim(),date:$('date').value,jobType:isPM?'PM':'ซ่อมเสีย',pmItem:isPM?F.pmItem:'',
