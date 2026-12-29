@@ -113,7 +113,7 @@
       <div class="card">
         <div class="sec-h"><div class="n">1</div><h2>งาน</h2></div>
         <div class="row">
-          <div><label class="req">เลขที่ WO</label><input id="wo" placeholder="WO-2612-001"></div>
+          <div><label class="req">เลขที่ WO</label><input id="wo" inputmode="numeric" placeholder="เช่น 261445599"></div>
           <div><label>วันที่</label><input id="date" type="date"></div>
         </div>
         <label>ประเภทอุปกรณ์</label><div class="chips" id="cEquip"></div>
@@ -146,7 +146,7 @@
         <label>วิธีแก้ไข (ขั้นตอน)</label><textarea id="fix" placeholder="อธิบายขั้นตอนการแก้ไข…"></textarea>
         <label>อะไหล่ที่เปลี่ยน</label><div class="chips" id="cPart"></div>
         <div class="row">
-          <div><label>รุ่นอะไหล่จริง</label><input id="partModel" placeholder="เช่น SCU-30kW"></div>
+          <div><label>รุ่นอะไหล่จริง</label><input id="partModel" placeholder="เช่น SCU 30kW / การ์ดคุมหัว / สลิง"></div>
           <div><label>จำนวน (ชิ้น)</label><input id="qty" type="number" min="0" value="1"></div>
         </div>
         <label>ค่าอะไหล่ (บาท) — ไม่บังคับ</label><input id="cost" type="number" min="0" placeholder="0">
