@@ -265,6 +265,11 @@ async function uploadPhoto(file){const blob=await compress(file);
   if(!r.ok) throw new Error('อัปรูป '+r.status);
   return SB_URL+'/storage/v1/object/public/'+BUCKET+'/'+name;}
 
+const SHEET_WEBHOOK='https://script.google.com/macros/s/AKfycbxMoaIQO7fDnU1O2F8v60qw168IVVuQ3Z0z5n8JGoJJnuxecvqlJVBcyu4YubaWNvhA/exec';
+function toSheet(record){ if(!SHEET_WEBHOOK) return;
+  fetch(SHEET_WEBHOOK,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'upsert',record})}).catch(e=>console.warn('sheet backup failed',e)); }
+
 let RECS = [];
 function R(o){return Object.assign({id:'d'+Math.random().toString(36).slice(2,8),ts:Date.now()},o);}
 function seed(){
@@ -371,6 +376,7 @@ async function save(){
       qty:+$('qty').value||0,cost:+$('cost').value||0,hours:calcHours(),result:F.result,follow:$('follow').value,
       techs,status:F.status,photoBefore:pb,photoAfter:pa,ts:Date.now()};
     await sbUpsert(id,data);
+    toSheet(Object.assign({id},data));
     RECS.unshift(Object.assign({id},data));
     resetForm();toast('บันทึกเข้าระบบแล้ว ✓');renderDash();go('dash');
   }catch(e){toast('บันทึกไม่สำเร็จ: '+e.message);}
