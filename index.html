@@ -265,7 +265,7 @@ async function uploadPhoto(file){const blob=await compress(file);
   if(!r.ok) throw new Error('อัปรูป '+r.status);
   return SB_URL+'/storage/v1/object/public/'+BUCKET+'/'+name;}
 
-const SHEET_WEBHOOK='https://script.google.com/macros/s/AKfycbxMoaIQO7fDnU1O2F8v60qw168IVVuQ3Z0z5n8JGoJJnuxecvqlJVBcyu4YubaWNvhA/exec';
+const SHEET_WEBHOOK='https://script.google.com/macros/s/AKfycbyAl3CzQ32Y-agN-qPE9I0dJ4Qj-BSZroK80EcWpqwiNw2366uxJl9rpuJ9_Z2-XNPK/exec';
 function toSheet(record){ if(!SHEET_WEBHOOK) return;
   fetch(SHEET_WEBHOOK,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
     body:JSON.stringify({action:'upsert',record})}).catch(e=>console.warn('sheet backup failed',e)); }
