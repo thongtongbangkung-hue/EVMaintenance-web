@@ -140,6 +140,7 @@
         <label>รูปก่อนซ่อม</label>
         <div class="photos"><div class="ph" id="phBefore">＋ รูป<input type="file" accept="image/*" capture="environment" hidden></div></div>
         <label>สาเหตุราก (Root cause)</label><div class="chips" id="cRoot"></div>
+        <label>หมายเหตุเพิ่มเติม</label><textarea id="note" placeholder="ใส่รายละเอียดเพิ่มได้ เช่น อะไรเสีย อาการที่สังเกต จุดที่ต้องระวัง/ติดตาม…"></textarea>
       </div>
 
       <!-- ③ แก้ไข -->
@@ -372,7 +373,7 @@ function addTech(){const d=document.createElement('div');d.className='techrow';
 function delTech(b){const r=b.closest('.techrow');if($('techs').children.length>1)r.remove();else r.querySelector('input').value='';}
 
 function resetForm(){
-  ['wo','cab','err','cardModel','fix','partModel','cost','follow','start','stop'].forEach(i=>$(i).value='');
+  ['wo','cab','err','cardModel','fix','partModel','cost','follow','start','stop','note'].forEach(i=>$(i).value='');
   $('qty').value=1; $('hoursCalc').textContent='เวลาที่ใช้ซ่อม: — ชม.';
   photoFiles.before=photoFiles.after=null;
   $('phBefore').innerHTML='＋ รูป<input type="file" accept="image/*" capture="environment" hidden>';
@@ -400,7 +401,7 @@ async function save(){
       brand:F.brand,cab:$('cab').value,gun:F.gun,system:F.system,sub:F.sub,fail:F.fail,err:$('err').value,
       cardModel:$('cardModel').value,root:F.root,fix:$('fix').value,part:F.part,partModel:$('partModel').value,
       qty:+$('qty').value||0,cost:+$('cost').value||0,hours:calcHours(),result:F.result,follow:$('follow').value,
-      techs,status:F.status,photoBefore:pb,photoAfter:pa,ts:Date.now()};
+      techs,status:F.status,note:$('note').value,photoBefore:pb,photoAfter:pa,ts:Date.now()};
     if(isPM){ data.system='PM/SD'; data.sub=F.pmItem; if(!data.part)data.part=F.pmItem; if(!data.fail)data.fail='เปลี่ยนตามรอบ: '+F.pmItem; }
     await sbUpsert(id,data);
     toSheet(Object.assign({id},data));
